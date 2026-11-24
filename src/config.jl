@@ -105,6 +105,11 @@ const SOLVER_CONFIGS = Dict{String,SolverConfig}(
     # 0e8ef31+, sha256 1c608339…) installed as $LAD_SOLVER; the labels are inert for VeriPB
     # and the proof is byte-identical modulo them, so the solve measures nothing new.
     "lad-alldiff-lbl" => SolverConfig("lad", ladsolverpath, ["-f", "0", "-c", "0"],                         true),
+    # ── LAD at proof-logging parity with Glasgow (ladveri branch proof-parity, 2026-11-24):
+    # levels and deletions, restarts logged, clique detection off (-n) instead of no proof.
+    # Needs that binary as $LAD_SOLVER; older ones reject -n. bio is refused by -P.
+    "lad-parity"     => SolverConfig("lad", ladsolverpath, ["-f", "0", "-c", "0", "-n"],                    true),
+    "lad-parity-fc"  => SolverConfig("lad", ladsolverpath, ["-f", "1", "-c", "0", "-n"],                    true),
 )
 
 const default_config = "gss-lazy"   # current hardcoded behaviour: --staged --no-clique-detection --prove
