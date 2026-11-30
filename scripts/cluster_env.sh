@@ -34,6 +34,8 @@ export GLASGOW_SUBGRAPH_SOLVER_2180663
 export GLASGOW_SUBGRAPH_SOLVER_39ca857
 : "${GLASGOW_SUBGRAPH_SOLVER_1ff87ba:=$SCRATCH/glasgow_subgraph_solver_1ff87ba}"
 export GLASGOW_SUBGRAPH_SOLVER_1ff87ba
+: "${GLASGOW_SUBGRAPH_SOLVER_2d3e025:=$SCRATCH/glasgow_subgraph_solver_2d3e025}"
+export GLASGOW_SUBGRAPH_SOLVER_2d3e025
 
 # The NDS-fix arm. 84f1d3e = 39ca857 + the two-line NDS proof-witness fix; 861a84f =
 # 2180663 + the same. Pinned alongside the originals, never over them: setup_node.sh

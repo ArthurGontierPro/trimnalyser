@@ -62,6 +62,13 @@ const SOLVER_CONFIGS = Dict{String,SolverConfig}(
     # reason as the companion columns: its blocks must stay out of the published gss-lazy
     # logs, whose LAST block is what every re-aggregation reads.
     "gss-lazy-resolv" => SolverConfig("gss", gssbin("1ff87ba"), _gss_base,                                  true),
+    # gss-lazy-resolv with one proof-logging fix and nothing else: the pathg `_eu<u>_s` steps
+    # add the at-most-one of each between-vertex restricted to N(t) and N(u) (an `ia` of the
+    # full row) instead of the full row, whose |V(T)| literals never cancel and dominated
+    # the trimmer's memory on images (2d3e025, GSS branch pathg-restricted-am on 1ff87ba).
+    # Same switches and run settings as gss-lazy-resolv (`nocakegate minmem=500`), so the
+    # chain shipped -> lazy -> lazy + am reads one change per step.
+    "gss-lazy-am"     => SolverConfig("gss", gssbin("2d3e025"), _gss_base,                                  true),
     # The solver before either change the cone's reading produced: the default-logging
     # build with `--staged` off, so every supplemental graph is built and its justification
     # written before any search, on every instance. `--staged` (build the layer only when a
