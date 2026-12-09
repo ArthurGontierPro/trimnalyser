@@ -51,5 +51,11 @@ for b in "$VP" "$BIN"; do
 done
 echo "  arm=$ARM config=$CONFIG threads=$THREADS maxmem=${MAXMEM}G st=$ST tt=$TT vt=$VT"
 
-exec ./trimnalyser --threads "$THREADS" solve verif "companion=$ARM" allgraphs \
+# INSTFILE replaces `allgraphs`, which wins over instfile= and leaves bio out of every lad-*
+# key: the LAD columns ran from two lists (bio on symmetrised graphs, a separate sysimage).
+SET=allgraphs
+[[ -n "${INSTFILE:-}" ]] && SET="instfile=$INSTFILE"
+echo "  set=$SET extra=$EXTRA"
+
+exec ./trimnalyser --threads "$THREADS" solve verif "companion=$ARM" "$SET" \
      "config=$CONFIG" "stnopl=$STNOPL" "st=$ST" "tt=$TT" "vt=$VT" "maxmem=$MAXMEM" rand $EXTRA

@@ -120,6 +120,9 @@ const SOLVER_CONFIGS = Dict{String,SolverConfig}(
     # Needs that binary as $LAD_SOLVER; older ones reject -n. bio is refused by -P.
     "lad-parity"     => SolverConfig("lad", ladsolverpath, ["-f", "0", "-c", "0", "-n"],                    true),
     "lad-parity-fc"  => SolverConfig("lad", ladsolverpath, ["-f", "1", "-c", "0", "-n"],                    true),
+    # The general trimmer's column on lad-parity's proofs, as gss-lazy-am-ft is on
+    # gss-lazy-am's: same binary ($LAD_SOLVER = the dc864cf build) and switches.
+    "lad-parity-ft"  => SolverConfig("lad", ladsolverpath, ["-f", "0", "-c", "0", "-n"],                    true),
 )
 
 const default_config = "gss-lazy"   # current hardcoded behaviour: --staged --no-clique-detection --prove
