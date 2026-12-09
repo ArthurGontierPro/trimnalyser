@@ -24,7 +24,10 @@ cd "$(dirname "$0")/.."
 
 ARM="${1:?usage: companion_run.sh ft|tb}"
 case "$ARM" in ft|tb) ;; *) echo "arm must be ft or tb" >&2; exit 1 ;; esac
-CONFIG="gss-lazy-$ARM"
+# CONFIG picks the proof the arm trims (gss-lazy-am-ft: GSS 2d3e025). Its key must end in
+# -$ARM, which parse_config! checks.
+CONFIG="${CONFIG:-gss-lazy-$ARM}"
+EXTRA="${EXTRA:-}"
 
 THREADS="${THREADS:-92,1}"
 ST="${ST:-600}"   STNOPL="${STNOPL:-60}"
@@ -49,4 +52,4 @@ done
 echo "  arm=$ARM config=$CONFIG threads=$THREADS maxmem=${MAXMEM}G st=$ST tt=$TT vt=$VT"
 
 exec ./trimnalyser --threads "$THREADS" solve verif "companion=$ARM" allgraphs \
-     "config=$CONFIG" "stnopl=$STNOPL" "st=$ST" "tt=$TT" "vt=$VT" "maxmem=$MAXMEM" rand
+     "config=$CONFIG" "stnopl=$STNOPL" "st=$ST" "tt=$TT" "vt=$VT" "maxmem=$MAXMEM" rand $EXTRA

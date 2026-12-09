@@ -69,6 +69,9 @@ const SOLVER_CONFIGS = Dict{String,SolverConfig}(
     # Same switches and run settings as gss-lazy-resolv (`nocakegate minmem=500`), so the
     # chain shipped -> lazy -> lazy + am reads one change per step.
     "gss-lazy-am"     => SolverConfig("gss", gssbin("2d3e025"), _gss_base,                                  true),
+    # Companion column on that proof: gss-lazy-am in every solver respect, as gss-lazy-ft
+    # mirrors gss-lazy, so ft trims the proof our trimmer trimmed in gss-lazy-am.
+    "gss-lazy-am-ft"  => SolverConfig("gss", gssbin("2d3e025"), _gss_base,                                  true),
     # The solver before either change the cone's reading produced: the default-logging
     # build with `--staged` off, so every supplemental graph is built and its justification
     # written before any search, on every instance. `--staged` (build the layer only when a
