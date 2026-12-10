@@ -79,3 +79,20 @@ to the key, in `/cluster/arthur/archive/lad-parity-2026-11-24/` (948 MB): `PROVE
 sentinels, `.solverout`), `newSIPsym-and-ladveri-parity.tar.zst` (the symmetrised bio
 graphs and the node's working folder), and `MANIFEST.sha256`. Local mirror:
 `~/trimnalyser/runs-1126/lad-parity/`.
+
+## Outcome (2026-12-10)
+
+The non-bio list finished on 2026-12-09 at 22:15 (23,110 s, 16,287 instances): 14,550
+solved, 54 solver timeouts, 14,232 `ft verified`, 13 `ft memout` and 1 `ft timeout` logged,
+no VeriPB rejection. 19 LV instances print LAD's "directed graph, read as undirected" warning
+and "proof logging: directed graphs are not supported", as in `lad-parity`. Over both lists,
+20,889 `ft verified`.
+
+Aggregated into `/cluster/arthur/m7-1209/lad-parity-ft/cluster_results.csv` (2026-12-10, at
+`f113b82` on fataepyc-03, proof tree on disk), and the feed extracted with `lad-parity` as the
+ours arm into `/cluster/arthur/m7-1209/companion-lad/` (as `logs_gss-lazy.csv`, the name
+`companion_grid.py` reads); local mirror `~/trimnalyser/runs-1209/`. Guards pass.
+`headtohead_recompute.py`, seven families, the 20,181 instances both trimmers certify:
+elaborated proof 3.01 times smaller than ft's, certificate 17.5, our trim 4.94 times as long,
+solve to check 2.74. ft certifies 708 instances ours does not (337 LV, 351 images, 20 meshes);
+ours certifies 42 that ft does not (41 LV, where ft ran out of memory).

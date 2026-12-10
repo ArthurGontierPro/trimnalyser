@@ -86,3 +86,20 @@ while the proof tree is on disk, extract the companion feed with the paper's
 `scripts/companion_grid_extract.py` (`gss-lazy-am` as the ours arm, copied to
 `logs_gss-lazy.csv`), mirror to `~/trimnalyser/runs-1209/companion-am` with a
 `MANIFEST.sha256`, and run the paper's `headtohead_recompute.py` on it.
+
+## Outcome (2026-12-10)
+
+Finished 2026-12-10 00:49 (37,957 s, 25,590 instances). 20,161 solved, 1,002 solver
+timeouts, 4 solver memory kills; 20,040 `ft verified`, 1 `ft memout` logged, no VeriPB
+rejection and no ft timeout. Memory kills of the trim stage are on instances where our
+trimmer was also killed in `gss-lazy-am`.
+
+Aggregated into `/cluster/arthur/m7-1209/gss-lazy-am-ft/cluster_results.csv` (2026-12-10, at
+`3368742`, proof tree on disk), and the feed extracted with `gss-lazy-am` as the ours arm into
+`/cluster/arthur/m7-1209/companion-am/`; local mirror `~/trimnalyser/runs-1209/` (README,
+`MANIFEST.sha256`). The feed's guards pass: the original proof has the same size in both arms
+on every instance. `headtohead_recompute.py`, seven families, the 19,427 instances both
+trimmers certify: elaborated proof 2.32 times smaller than ft's, certificate 10.0, our trim
+4.93 times as long, solve to check 2.00 (lazy `1ff87ba` gave 1.86 / 11.5 / 4.7 / 2.07 on the
+15,467 of four families). ft certifies 613 instances ours does not (339 images, 230 LV),
+against 4,608 on lazy; ours certifies 5 that ft does not.
