@@ -113,30 +113,40 @@
         tryrm(oo); tryrm(op)
     end
 
-        # Re-check the companion's output with the SAME binary every other arm is checked
-        # with, so the verify times are comparable across arms and the verdict comes from
-        # one checker rather than from each tool's own opinion of itself.
+        # The companion's output goes to CakePB, the checker that certifies every other
+        # column (fig:pipeline): the companion trimmer replaces VeriPB's elaboration step,
+        # since it writes its trimmed proof already elaborated, and cake_pb checks that
+        # proof against the model exactly as certify() checks ours -- same binary, same
+        # heap and stack (cakeflags/cakeenv), same `ct=` timeout, same verdict rule
+        # (cakestatus). Until 2026-12-10 this re-checked the output with veripb instead,
+        # which is not the pipeline's checker; the time is now logged to the hundredth.
     function companion_check(ins, arm, oo, op, orig_opb)
         # A trimmer that emits no reformulated model leaves its proof against the ORIGINAL
         # formula; using an empty file here would reject every proof for the wrong reason.
         model = (isfile(oo) && filesize(oo) > 0) ? oo : orig_opb
+        if !isfile(cakepbpath)
+            logstage(ins, "$(arm.tag) CAKE", "MISSING"); return
+        end
         mark = errmark(ins)
-        (vt, code, out, _) = runcapture(`$veripbpath $model $op`, _cfg[].veriftimeout, op;
-                                        stage = "companion $(arm.tag) check", ins = ins)
-        # VERIFIED on stdout, never a file's existence — see certify. And a memout before a
-        # rejection: an OOM-killed checker prints nothing, which is indistinguishable from a
-        # refusal if only stdout is consulted. See oom_since.
-        st = code == 124 ? :timeout :
-             (code == 137 || oom_since(ins, mark)) ? :memout :
-             occursin("VERIFIED", out) ? :verified : :failed
-        logstage(ins, "$(arm.tag) VERI", uppercase(string(st)))
-        logstage(ins, "$(arm.tag) VERI TIME", round(vt; digits=2))
+        (ct, code, out, err) = runcapture(`$cakepbpath $(cakeflags(cakepbpath)) $model $op`,
+                                          _cfg[].caketimeout, op;
+                                          stage = "companion $(arm.tag) cake", ins = ins,
+                                          env = cakeenv())
+        # cakestatus first (124, 137, heap/stack exhaustion, "s VERIFIED"), then the OOM
+        # monitor's marker, which can kill cake without a 137 reaching us (see oom_since).
+        st = cakestatus(code, out, err)
+        st === :failed && oom_since(ins, mark) && (st = :memout)
+        st !== :verified && !isempty(strip(out * err)) &&
+            write(_cfg[].proofs * ins * ".$(arm.tag).cake.err", out * err)
+        logstage(ins, "$(arm.tag) CAKE", uppercase(string(st)))
+        let x = cake_exhausted(err); x == "" || logstage(ins, "$(arm.tag) CAKE EXHAUSTED", x) end
+        logstage(ins, "$(arm.tag) CAKE TIME", round(ct; digits=2))
         # Resume marker, same as the normal path's. A verdict is a verdict: a proof this
         # trimmer produced and the checker rejected is a RESULT for the table, not work to
         # redo. Timeouts and memouts are deliberately left unmarked so a rerun at a larger
-        # tt= or maxmem= picks them up, which is how every other stage behaves.
+        # ct= or maxmem= picks them up, which is how every other stage behaves.
         st in (:verified, :failed) && touch(_cfg[].proofs * ins * ".done")
-        printstyled("  $ins $(arm.tag) $(st === :verified ? "verified" : string(st)) $(round(vt; digits=1))s\n";
+        printstyled("  $ins $(arm.tag) cake $(st === :verified ? "verified" : string(st)) $(round(ct; digits=1))s\n";
                     color = st === :verified ? :cyan : :yellow)
     end
 

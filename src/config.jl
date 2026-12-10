@@ -72,6 +72,7 @@ const SOLVER_CONFIGS = Dict{String,SolverConfig}(
     # Companion column on that proof: gss-lazy-am in every solver respect, as gss-lazy-ft
     # mirrors gss-lazy, so ft trims the proof our trimmer trimmed in gss-lazy-am.
     "gss-lazy-am-ft"  => SolverConfig("gss", gssbin("2d3e025"), _gss_base,                                  true),
+    "gss-lazy-am-cake-ft"  => SolverConfig("gss", gssbin("2d3e025"), _gss_base,                                  true),
     # The solver before either change the cone's reading produced: the default-logging
     # build with `--staged` off, so every supplemental graph is built and its justification
     # written before any search, on every instance. `--staged` (build the layer only when a
@@ -123,6 +124,7 @@ const SOLVER_CONFIGS = Dict{String,SolverConfig}(
     # The general trimmer's column on lad-parity's proofs, as gss-lazy-am-ft is on
     # gss-lazy-am's: same binary ($LAD_SOLVER = the dc864cf build) and switches.
     "lad-parity-ft"  => SolverConfig("lad", ladsolverpath, ["-f", "0", "-c", "0", "-n"],                    true),
+    "lad-parity-cake-ft"  => SolverConfig("lad", ladsolverpath, ["-f", "0", "-c", "0", "-n"],                    true),
 )
 
 const default_config = "gss-lazy"   # current hardcoded behaviour: --staged --no-clique-detection --prove
