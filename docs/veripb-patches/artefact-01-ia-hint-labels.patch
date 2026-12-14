@@ -1,0 +1,26 @@
+diff --git a/src/trimmer.rs b/src/trimmer.rs
+index 8ca49bbc..252cc4bb 100644
+--- a/src/trimmer.rs
++++ b/src/trimmer.rs
+@@ -47,11 +47,17 @@ pub struct Trimmer {
+ 
+ impl ProofProcessor for Trimmer {
+     fn get_returned_constraint_id(&mut self, label: String) -> Option<isize> {
+-        let id = unsafe {
+-            self.get_returned_constraint_id().unwrap_unchecked()
+-        };
++        // The label must be registered in *two* tables:
++        //  * `self.context.label_to_id`, which `PolRule`'s parser consults for `pol` operands, and
++        //  * the `Parser`'s own `label_to_id`, which `Parser::constraint_id()` consults for hint
++        //    lists (`... : @label`) and which is populated from this method's return value.
++        // Returning `None` here (as this used to) left the parser table holding only the labels
++        // defined by the formula, so any hint referring to a label introduced by a proof step was
++        // rejected at parse time even though the same label worked fine as a `pol` operand.
++        // The `Verifier` returns the ID here, so the checking path never had the problem.
++        let id = self.get_returned_constraint_id()?;
+         self.context.label_to_id.insert(label, id);
+-        None
++        Some(id)
+     }
+ 
+     fn get_active_order(&self) -> Option<&crate::prelude::ActiveOrder> {

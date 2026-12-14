@@ -1,0 +1,9 @@
+pseudo-Boolean proof version 3.0
+f 3 ;
+@d1 pol @c1 @c2 + ;
+@d2 ia 1 x2 >= 1 : @d1 ;
+@d2 pol @d2 @c3 + ;
+rup >= 1 ;
+output NONE ;
+conclusion UNSAT ;
+end pseudo-Boolean proof ;
