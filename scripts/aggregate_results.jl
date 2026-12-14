@@ -199,6 +199,11 @@ const CSV_COLUMNS = [
         "ladp2dompol", "ladp2dom", "ladp2pol", "ladp2", "laddegpol", "laddeg", "ladndspol",
         "ladndsdeg", "ladnds", "ladloop", "ladnbrpol", "ladnbr", "ladleaf", "ladnode",
         "ladroot", "ladbail", "ladde")]...,
+    # Companion arms checked by CakePB (src/companion.jl since c6e1332): verdict, seconds to
+    # the hundredth, and which CakeML resource ran out. Appended last, so no column moves;
+    # empty for every run before 2026-12-10, whose companion arms were checked by VeriPB.
+    "ft_cake_status", "ft_cake_time", "ft_cake_exhausted",
+    "tb_cake_status", "tb_cake_time", "tb_cake_exhausted",
 ]
 
 function _parse_frac(s)
@@ -443,6 +448,14 @@ function parse_out_file(filepath)
             m !== nothing && (data["$(m.captures[1])_veri_status"] = m.captures[2]); end
         let m = match(r"^(ft|tb) NOTE (.+)$", line)
             m !== nothing && (data["$(m.captures[1])_note"] = m.captures[2]); end
+        # "<arm> CAKE <STATUS>" ([A-Z_]+ and terminal, so neither "CAKE TIME 4.2" nor
+        # "CAKE EXHAUSTED heap" matches it), then its time and the exhausted resource.
+        let m = match(r"^(ft|tb) CAKE ([A-Z_]+)$", line)
+            m !== nothing && (data["$(m.captures[1])_cake_status"] = m.captures[2]); end
+        let m = match(r"^(ft|tb) CAKE TIME ([\d.]+)$", line)
+            m !== nothing && (data["$(m.captures[1])_cake_time"] = m.captures[2]); end
+        let m = match(r"^(ft|tb) CAKE EXHAUSTED (\w+)$", line)
+            m !== nothing && (data["$(m.captures[1])_cake_exhausted"] = m.captures[2]); end
         let m = match(r"^cake (full|smol) ([A-Z_]+)$", line)
             m !== nothing && (data["cake_$(m.captures[1])_status"] = m.captures[2]); end
         let m = match(r"^cake (full|smol) TIME (\d+)", line)
@@ -995,6 +1008,12 @@ function aggregate_results(proofdir::String, output_csv::String, logdir::String=
             # LAD construct labels — cone then full, last columns
             for lc in _LAD_LABEL_TAGS; push!(row, get(data, "grim_cone_$lc", "")); end
             for lc in _LAD_LABEL_TAGS; push!(row, get(data, "grim_full_$lc", "")); end
+            # Companion arms' CakePB check, last columns
+            for arm in ("ft", "tb")
+                push!(row, csv_quote(get(data, "$(arm)_cake_status", "")))
+                push!(row, get(data, "$(arm)_cake_time", ""))
+                push!(row, csv_quote(get(data, "$(arm)_cake_exhausted", "")))
+            end
 
             # Write row
             if length(row) != length(CSV_COLUMNS)
