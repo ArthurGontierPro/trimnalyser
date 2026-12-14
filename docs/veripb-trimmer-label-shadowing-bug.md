@@ -1,5 +1,7 @@
 # `veripb trim` resolves a shadowed `pol` label against the *final* binding, not the line's
 
+The patch is [`veripb-patches/02-ia-hint-and-lazy-label-shadowing.patch`](veripb-patches/02-ia-hint-and-lazy-label-shadowing.patch) (see [`veripb-patches/README.md`](veripb-patches/README.md)).
+
 Branch `feature_trimmer`, tip `e98c4a31`, plus our earlier `ia`-hint fix
 (`docs/veripb-trimmer-label-bug.md`). Found and fixed 2026-09-07.
 

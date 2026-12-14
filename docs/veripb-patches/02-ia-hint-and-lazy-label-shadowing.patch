@@ -1,0 +1,138 @@
+diff --git a/src/context.rs b/src/context.rs
+index 436fbaa1..02a326b6 100644
+--- a/src/context.rs
++++ b/src/context.rs
+@@ -157,6 +157,16 @@ pub struct Context {
+     /// Marked ids lazy pol marked. Required when a hinted step marks a lazy pol.
+     pub marked_ids: FxHashSet<usize>,
+     pub label_to_id: AHashMap<String, isize>,
++    /// Bindings for labels that a later proof step re-defined.
++    ///
++    /// `label_to_id` keeps only the newest binding, which is all the forward pass
++    /// needs. But `pol` lines are re-read from the proof file and parsed *lazily*,
++    /// long after that pass has finished, so a line whose operand referred to an
++    /// older binding would otherwise resolve against the newest one. Each entry is
++    /// `(first constraint id at which this binding is in effect, constraint id)`,
++    /// oldest first. Only populated for labels that are actually shadowed, so this
++    /// stays empty for the overwhelming majority of proofs.
++    pub shadowed_labels: AHashMap<String, Vec<(usize, isize)>>,
+     /// Stores core deletions that are to be removed in the compaction pass.
+     /// This is required when a core deletion is made on a transfered constraint, but the deletion cannot be removed until the compaction pass.
+     pub core_deletions_to_be_removed: AHashSet<usize>,
+diff --git a/src/rules/cutting_planes.rs b/src/rules/cutting_planes.rs
+index a6f97582..cc564a87 100644
+--- a/src/rules/cutting_planes.rs
++++ b/src/rules/cutting_planes.rs
+@@ -10,6 +10,41 @@ use crate::trimmer::{decoration::LazyPolDerivation, deferred_database::TrimmerDa
+ 
+ use super::{Rule, RuleToken};
+ 
++thread_local! {
++    /// Constraint id of the `pol` line most recently read back from the proof file
++    /// for lazy evaluation. Set by `LazyPolDerivation::read_cp_line` and *taken* by
++    /// `PolRule::parse`, so it applies to exactly one parse and never leaks into the
++    /// forward pass, which parses straight from the main lexer and leaves it unset.
++    static LAZY_CP_LINE_ID: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
++}
++
++/// Records which line the next `PolRule::parse` is re-reading. See `LAZY_CP_LINE_ID`.
++#[inline(always)]
++pub fn set_lazy_cp_line_id(id: usize) {
++    LAZY_CP_LINE_ID.with(|c| c.set(Some(id)));
++}
++
++/// Resolve a `pol` label operand.
++///
++/// In the forward pass `lazy_id` is `None` and the current binding is the right one.
++/// When a `pol` line is re-read for lazy evaluation, `lazy_id` is the constraint that
++/// line derives, and its operands must see the bindings as they stood *before* it —
++/// otherwise a step that re-defines the label it consumes resolves the operand to the
++/// constraint it is itself about to produce, which does not exist yet.
++#[inline]
++fn resolve_label(context: &Context, label: &str, lazy_id: Option<usize>) -> Option<isize> {
++    if let Some(current) = lazy_id {
++        if let Some(history) = context.shadowed_labels.get(label) {
++            return history
++                .iter()
++                .rev()
++                .find(|(from, _)| *from < current)
++                .map(|(_, id)| *id);
++        }
++    }
++    context.label_to_id.get(label).copied()
++}
++
+ // Tokens for postfix notation cutting planes proofs.
+ #[derive(Debug, Logos, PartialEq, Eq)]
+ #[logos(skip r"[ \t\r\n]")]
+@@ -62,6 +97,8 @@ impl PolRule {
+ 
+     #[inline]
+     pub fn parse(lex: Lexer<RuleToken>, context: &mut Context) -> Result<Self, ParserError> {
++        // Taken, not read: it applies to this parse only.
++        let lazy_id = LAZY_CP_LINE_ID.with(|c| c.take());
+         let mut lex = lex.morph();
+         let mut instructions = Vec::new();
+         let mut integer_buf: Option<&str> = None;
+@@ -155,8 +192,8 @@ impl PolRule {
+                 Ok(PolToken::Add) => instructions.push(Instruction::Add),
+                 Ok(PolToken::Label) => {
+                     let label = lex.slice();
+-                    if let Some(id) = context.label_to_id.get(label) {
+-                        instructions.push(Instruction::ConstraintID(*id));
++                    if let Some(id) = resolve_label(context, label, lazy_id) {
++                        instructions.push(Instruction::ConstraintID(id));
+                     } else {
+                         return Err(ParserError::token_error(lex.span(), "defined label"));
+                     }
+diff --git a/src/trimmer.rs b/src/trimmer.rs
+index 529912c0..af559106 100644
+--- a/src/trimmer.rs
++++ b/src/trimmer.rs
+@@ -47,9 +47,29 @@ pub struct Trimmer {
+ 
+ impl ProofProcessor for Trimmer {
+     fn get_returned_constraint_id(&mut self, label: String) -> Option<isize> {
+-        let id = unsafe { self.get_returned_constraint_id().unwrap_unchecked() };
++        // The label must be registered in *two* tables:
++        //  * `self.context.label_to_id`, which `PolRule`'s parser consults for `pol` operands, and
++        //  * the `Parser`'s own `label_to_id`, which `Parser::constraint_id()` consults for hint
++        //    lists (`... : @label`) and which is populated from this method's return value.
++        // Returning `None` here (as this used to) left the parser table holding only the labels
++        // defined by the formula, so any hint referring to a label introduced by a proof step was
++        // rejected at parse time even though the same label worked fine as a `pol` operand.
++        // The `Verifier` returns the ID here, so the checking path never had the problem.
++        let id = self.get_returned_constraint_id()?;
++        if let Some(displaced) = self.context.label_to_id.get(&label).copied() {
++            // This step re-defines a label that is already bound, and the binding it
++            // displaces may still be needed: `pol` lines are parsed lazily, and Glasgow
++            // emits `@a pol ... @a + s`, where the operand `@a` is the *previous* @a
++            // (typically a formula constraint) and the step then rebinds `@a` to what it
++            // derives. Keep the old binding so the lazy re-parse can still find it.
++            self.context
++                .shadowed_labels
++                .entry(label.clone())
++                .or_insert_with(|| vec![(0, displaced)])
++                .push((id as usize, id));
++        }
+         self.context.label_to_id.insert(label, id);
+-        None
++        Some(id)
+     }
+ 
+     fn get_active_order(&self) -> Option<&crate::prelude::ActiveOrder> {
+diff --git a/src/trimmer/decoration.rs b/src/trimmer/decoration.rs
+index 2e82b929..0ba65e7c 100644
+--- a/src/trimmer/decoration.rs
++++ b/src/trimmer/decoration.rs
+@@ -253,6 +253,10 @@ impl LazyPolDerivation {
+ 
+         file.read_exact(&mut self.buf)?;
+ 
++        // Tell the next `PolRule::parse` which line this is, so that a label operand
++        // resolves to the binding in effect at this line rather than the final one.
++        crate::rules::cutting_planes::set_lazy_cp_line_id(index);
++
+         // Proof files are trusted ASCII / UTF-8
+         Ok(unsafe { std::str::from_utf8_unchecked(&self.buf) })
+     }

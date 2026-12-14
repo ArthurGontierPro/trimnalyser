@@ -1,5 +1,7 @@
 # `veripb trim` cannot resolve a label that a *proof step* introduced, when it is used as an `ia` hint
 
+The patch is [`veripb-patches/01-ia-hint-labels.patch`](veripb-patches/01-ia-hint-labels.patch) (see [`veripb-patches/README.md`](veripb-patches/README.md)).
+
 Branch `feature_trimmer`, tip `e98c4a31` ("Fix duplicate attachment during autoproving.",
 2026-08-11). Reproduced today, 2026-09-04.
 
